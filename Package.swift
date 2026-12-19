@@ -17,5 +17,6 @@ let package = Package(
         .target(
             name: "DayFlow"
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )
