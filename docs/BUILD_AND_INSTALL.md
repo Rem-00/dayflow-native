@@ -5,7 +5,8 @@
 - 当前开发机：Windows；没有 Mac、Xcode 或 Apple 开发者账号。
 - 因此**不能**在这台机器上本地编译、运行 iOS 模拟器、签名或安装到真机。
 - 已交付：完整 SwiftUI/SwiftData 源码、`project.yml`、单元测试、GitHub Actions 工作流、应用图标和文档。
-- **CI 已验证**：GitHub Actions（macos-15）已执行 `xcodegen generate`、模拟器编译和 16 个单元测试，全部通过（run 50461880195）。
+- **CI 已验证**：GitHub Actions（macos-15）已执行 `xcodegen generate`、模拟器编译和 16 个单元测试，全部通过（run 50467487994）；同一运行的 `xtool-build` 也通过，产出未签名的 `xtool/DayFlow.app`。
+- **无 Mac 免费 xtool 路线**：工程已提供 `Package.swift`、`xtool.yml`；本机还需 WSL、Xcode.xip、Apple ID 登录，详见 [XTOOL.md](XTOOL.md)。那条路线在本机尚未完成真机安装。
 - **尚未验证**：模拟器逐页 UI、真机安装、实际通知弹窗、通知权限交互、深色/大字号/VoiceOver 截图。
 - 当前部署目标：**iOS 18.0**；你的设备是 iPhone 16 Pro Max、iOS 27.3。需要的 Xcode 必须包含 iOS 18 SDK（Xcode 16 或更高稳定版；以你 Mac 上可用版本为准）。
 

@@ -4,8 +4,8 @@
 
 - 目标设备：iPhone 16 Pro Max（iOS 27.3）
 - 部署目标：iOS 18.0
-- 当前环境：Windows、无 Mac、无 Apple 开发者账号
-- **当前状态：源码已完成；GitHub Actions（macos-15）编译成功，16 个单元测试全部通过；真机安装、通知和 UI 手工验收未验证**
+- 当前环境：Windows、无 Mac、无 Apple 开发者账号；无可用 WSL 发行版
+- **当前状态：源码已完成；GitHub Actions（macos-15）XcodeGen 编译成功、16 个单元测试全部通过；xtool SwiftPM 无签名构建也通过，并产出 `xtool/DayFlow.app`；真机签名安装、通知和 UI 手工验收未验证**
 
 ## 功能（第一版）
 
@@ -32,32 +32,38 @@ open DayFlow.xcodeproj
 
 本目录已推送至 <https://github.com/Rem-00/dayflow-native>，`.github/workflows/ios-ci.yml`（macos-15）已实际运行并通过：XcodeGen 生成工程、模拟器编译成功、16 个单元测试 0 失败。CI 不能代替签名与真机安装。
 
+不买 Mac、不买开发者账号的免费签名路线是 **xtool + WSL**：工程已提供 `Package.swift` 与 `xtool.yml`，但本机还需要安装 WSL、下载 Xcode.xip 并通过 Apple ID 登录。完整步骤见 [docs/XTOOL.md](docs/XTOOL.md)。
+
 完整说明见 [docs/BUILD_AND_INSTALL.md](docs/BUILD_AND_INSTALL.md)。
 
 ## 结构
 
 ```text
 dayflow-native/
-├─ App/                入口、数据容器
-├─ Models/             SwiftData 模型、Schema V1、统计
-├─ Services/           日期、通知、JSON 备份
-├─ Views/              今天、未来、待办、进度、设置、编辑器
-├─ Components/         任务行
-├─ DesignSystem/       颜色与外观
+├─ Sources/DayFlow/
+│  ├─ App/             入口、数据容器
+│  ├─ Models/          SwiftData 模型、Schema V1、统计
+│  ├─ Services/        日期、通知、JSON 备份
+│  ├─ Views/           今天、未来、待办、进度、设置、编辑器
+│  ├─ Components/      任务行
+│  └─ DesignSystem/    颜色与外观
 ├─ Resources/          AppIcon
 ├─ Tests/              日期、提醒规划、备份、任务统计测试
-├─ docs/               计划、构建、任务清单、测试、已知问题
+├─ Package.swift       xtool / SwiftPM 工程源
+├─ xtool.yml           xtool bundle 配置
+├─ Support/            xtool 额外 Info.plist
 ├─ project.yml         XcodeGen 工程源
+├─ docs/               计划、构建、任务清单、测试、已知问题、xtool
 └─ .github/workflows/  macOS CI
 ```
 
 ## 验证状态
 
-GitHub Actions 已执行自动化测试并全部通过：16 个测试、0 失败。覆盖日期/闰日/DST 日期序列、提醒规划、备份合并与非法 schema、任务统计与排序。运行记录见 <https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>。
+GitHub Actions 已执行自动化测试并全部通过：16 个测试、0 失败。覆盖日期/闰日/DST 日期序列、提醒规划、备份合并与非法 schema、任务统计与排序。另一个 `xtool-build` job 也已通过，日志确认 `xtool dev build` 产出 `xtool/DayFlow.app`。运行记录见 <https://github.com/Rem-00/dayflow-native/actions/runs/50467487994>。
 
 尚未验证：iPhone 16 Pro Max / iOS 27.3 真机安装、实际通知弹窗、通知权限交互、深色/大字号/VoiceOver 手工验收，以及模拟器上的逐页 UI 操作。
 
-实施计划与验收口径见 [docs/PLAN.md](docs/PLAN.md)，当前缺陷见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)，逐项状态见 [docs/CHECKLIST.md](docs/CHECKLIST.md)，已做/未做校验见 [docs/VERIFICATION_LOG.md](docs/VERIFICATION_LOG.md)，交接说明见 [docs/HANDOFF.md](docs/HANDOFF.md)。
+实施计划与验收口径见 [docs/PLAN.md](docs/PLAN.md)，当前缺陷见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)，逐项状态见 [docs/CHECKLIST.md](docs/CHECKLIST.md)，已做/未做校验见 [docs/VERIFICATION_LOG.md](docs/VERIFICATION_LOG.md)，交接说明见 [docs/HANDOFF.md](docs/HANDOFF.md)，无 Mac 免费签名路线见 [docs/XTOOL.md](docs/XTOOL.md)。
 
 ## 数据安全
 

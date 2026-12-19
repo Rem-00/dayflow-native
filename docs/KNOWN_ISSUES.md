@@ -27,3 +27,9 @@
 14. 该工程没有提交生成的 `.xcodeproj`；需要 XcodeGen 生成。XcodeGen 安装失败会阻碍 Mac 本机构建。
 15. GitHub Actions 已实际运行并通过（run 50461880195，macos-15）：生成工程、模拟器构建、16 个测试全部成功；但从 CI 无法验证设备签名与真机行为。
 16. 部署目标为 iOS 18.0；早期系统（iOS 15–17）不支持此版本。
+
+## xtool（无 Mac 免费签名路线）
+
+17. `xtool dev build` 已在 macOS CI 通过并产出 `xtool/DayFlow.app`，但这是**未签名**构建；本机尚未完成 xtool 真机签名安装。
+18. 当前 Windows 还没有可用 WSL 发行版，也没有下载 Xcode.xip、没有完成 Apple ID 登录；需要按 `docs/XTOOL.md` 在桌面完成这些系统级步骤。
+19. xtool 的免费 Apple ID 模式依赖 Apple 私有接口，文档建议用一次性 Apple ID；免费签名通常 7 天过期，仍需定期 `xtool dev` 重签。

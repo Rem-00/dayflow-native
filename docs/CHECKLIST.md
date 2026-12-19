@@ -10,6 +10,8 @@
 | B2 | 模拟器编译 | iOS Simulator Debug 编译成功 | `.github/workflows/ios-ci.yml` 或 Mac 本机 | **已通过**（`BUILD SUCCEEDED`） |
 | B3 | 单元测试 | Date/Reminder/Backup/Stats 四组共 16 个测试通过 | `xcodebuild ... test` | **已通过**（16 tests, 0 failures） |
 | B4 | 真机安装 | iPhone 16 Pro Max / iOS 27.3 运行 | Mac + 签名 | 未验证（无 Mac/账号） |
+| B5 | xtool SwiftPM 无签名构建 | `xtool dev build` 产出 `.app` | GitHub Actions `xtool-build` | **已通过**（run 50467487994；`xtool/DayFlow.app`） |
+| B6 | xtool 免费 Apple ID 真机签名安装 | WSL + Xcode.xip + Apple ID | `xtool dev` | 未验证（本机无 WSL 发行版/Xcode.xip/Apple ID 登录） |
 
 ## P0 功能
 
