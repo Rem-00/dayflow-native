@@ -63,6 +63,7 @@ schemes:
     build:
       targets:
         DayFlow: all
+        DayFlowTests: [test]
     run:
       config: Debug
     test:
