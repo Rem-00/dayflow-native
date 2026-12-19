@@ -6,6 +6,18 @@ on:
   workflow_dispatch:
 
 jobs:
+  xtool-build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install xtool
+        run: brew install xtool-org/tap/xtool
+
+      - name: Build SwiftPM app with xtool (unsigned)
+        run: xtool dev build
+
   build-and-test:
     runs-on: macos-15
     steps:
