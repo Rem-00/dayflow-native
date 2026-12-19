@@ -5,7 +5,7 @@
 - 目标设备：iPhone 16 Pro Max（iOS 27.3）
 - 部署目标：iOS 18.0
 - 当前环境：Windows、无 Mac、无 Apple 开发者账号
-- **当前状态：源码已完成，编译 / 单元测试 / 真机安装均未验证**
+- **当前状态：源码已完成；GitHub Actions（macos-15）编译成功，16 个单元测试全部通过；真机安装、通知和 UI 手工验收未验证**
 
 ## 功能（第一版）
 
@@ -30,7 +30,7 @@ xcodegen generate
 open DayFlow.xcodeproj
 ```
 
-没有 Mac 时，可把本目录推送到 GitHub，运行 `.github/workflows/ios-ci.yml`（macos-15）进行模拟器编译和单元测试。CI 不能代替签名与真机安装。
+本目录已推送至 <https://github.com/Rem-00/dayflow-native>，`.github/workflows/ios-ci.yml`（macos-15）已实际运行并通过：XcodeGen 生成工程、模拟器编译成功、16 个单元测试 0 失败。CI 不能代替签名与真机安装。
 
 完整说明见 [docs/BUILD_AND_INSTALL.md](docs/BUILD_AND_INSTALL.md)。
 
@@ -45,7 +45,7 @@ dayflow-native/
 ├─ Components/         任务行
 ├─ DesignSystem/       颜色与外观
 ├─ Resources/          AppIcon
-├─ Tests/              日期、提醒规划、备份测试
+├─ Tests/              日期、提醒规划、备份、任务统计测试
 ├─ docs/               计划、构建、任务清单、测试、已知问题
 ├─ project.yml         XcodeGen 工程源
 └─ .github/workflows/  macOS CI
@@ -53,7 +53,9 @@ dayflow-native/
 
 ## 验证状态
 
-已写的自动化测试覆盖日期/闰日/DST 日期序列、提醒规划、备份合并与非法 schema。**尚未执行**，因为当前环境没有 Swift 编译器或 Mac。
+GitHub Actions 已执行自动化测试并全部通过：16 个测试、0 失败。覆盖日期/闰日/DST 日期序列、提醒规划、备份合并与非法 schema、任务统计与排序。运行记录见 <https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>。
+
+尚未验证：iPhone 16 Pro Max / iOS 27.3 真机安装、实际通知弹窗、通知权限交互、深色/大字号/VoiceOver 手工验收，以及模拟器上的逐页 UI 操作。
 
 实施计划与验收口径见 [docs/PLAN.md](docs/PLAN.md)，当前缺陷见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)，逐项状态见 [docs/CHECKLIST.md](docs/CHECKLIST.md)，已做/未做校验见 [docs/VERIFICATION_LOG.md](docs/VERIFICATION_LOG.md)，交接说明见 [docs/HANDOFF.md](docs/HANDOFF.md)。
 

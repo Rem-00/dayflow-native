@@ -1,6 +1,6 @@
 # 测试计划
 
-## 自动化测试（待 Mac/CI 运行）
+## 自动化测试（CI 已运行）
 
 | 文件 | 覆盖 |
 |---|---|
@@ -22,6 +22,8 @@ xcodebuild -project DayFlow.xcodeproj -scheme DayFlow \
 ```
 
 GitHub Actions 会自动选第一个可用 iPhone 模拟器；配置见 `.github/workflows/ios-ci.yml`。
+
+本次结果（run 50461880195）：构建 `BUILD SUCCEEDED`；BackupService 2、Date 7、ReminderPlanner 5、TaskStats 2，共 **16 tests / 0 failures / 0 unexpected**；`TEST SUCCEEDED`。日志：<https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>。
 
 ## 手动验收（Mac / 真机，当前未执行）
 
@@ -48,6 +50,8 @@ GitHub Actions 会自动选第一个可用 iPhone 模拟器；配置见 `.github
 14. 真机：iPhone 16 Pro Max / iOS 27.3；后台/锁屏通知；重启 App 后数据与提醒。
 15. 免费签名 7 天到期后重签流程（数据先备份）。
 
-## 当前未执行原因
+## 当前执行状态
 
-Windows 无 Xcode、无 iOS 模拟器、无 Apple 账号。所有自动化与真机项目需在 Mac 或 CI 上完成；未执行前不能写“已验证/已修复”。
+- 自动化：已在 GitHub Actions（macos-15）通过；见上。
+- 手工/模拟器/真机：未执行。当前开发机 Windows 无 Xcode、无 iOS 模拟器、无 Apple 账号；这些项需在 Mac 或真机上完成。
+- 未执行前，不能把具体 UI 行为、通知弹窗、签名和真机安装写成已验证。

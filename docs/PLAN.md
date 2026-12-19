@@ -96,9 +96,9 @@
 
 - 当前 Windows 无 Mac、无 Apple 开发者账号：不能在本机编译、签名、跑模拟器或装真机。已交付源码、`project.yml`、单元测试、CI 工作流和文档。
 - 工程由 XcodeGen 的 `project.yml` 生成；不手改 `.xcodeproj`。App 目标名 `DayFlow`，Bundle ID `com.personal.dayflow`，部署目标 iOS 18.0。
-- 验证路径 1（CI）：将 `dayflow-native` 推到 GitHub 后，`.github/workflows/ios-ci.yml` 在 `macos-15` 上安装 XcodeGen、生成工程、构建模拟器版本并运行单元测试。CI 不需要签名，但只能证明编译/测试，不解决真机安装。
+- 验证路径 1（CI）：`dayflow-native` 已推送到 GitHub；`.github/workflows/ios-ci.yml` 在 `macos-15` 上安装 XcodeGen、生成工程、构建模拟器版本并运行单元测试，结果通过（16 tests / 0 failures）。CI 不需要签名，但只能证明编译/测试，不解决真机安装。
 - 验证路径 2（Mac）：按 `docs/BUILD_AND_INSTALL.md` 操作；免费 Apple ID 的签名 7 天过期，付费账号更长。
-- 当前状态：**编译未验证、测试未运行、真机未安装**。不存在已编译产物或已验证截图。
+- 当前状态：**CI 编译与 16 个单元测试已通过；本地 Mac/模拟器 UI、真机安装与通知实测未验证**。没有已验证的 UI 截图或真机截图。
 
 ## 10. 主要风险与应对
 
@@ -136,5 +136,6 @@
 ## 14. 当前实现状态
 
 - 已写入：SwiftData V1 模型、日期工具、本地通知规则、备份服务、五个页签、任务/复盘编辑、设置、10 个 AppIcon、4 个测试文件、`project.yml`、CI 工作流和构建文档。
-- 未运行：`xcodegen generate`、Xcode 编译、单元测试、模拟器/真机、截图验收、最终装机。
-- 下一次需要你的动作：在 Mac 或 GitHub CI 上编译；或先提供 Mac 环境/Apple 账号后再做真机安装。
+- 已运行并通过：GitHub Actions（macos-15）的 XcodeGen 生成、模拟器编译、16 个单元测试；运行记录见 <https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>。
+- 未运行：本地 Mac/Xcode、模拟器逐页 UI、真机、实际通知、截图验收、最终装机。
+- 下一次需要你的动作：在 Mac 上做模拟器/真机验收；详见 `docs/BUILD_AND_INSTALL.md`。

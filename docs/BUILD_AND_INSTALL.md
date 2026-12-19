@@ -2,10 +2,11 @@
 
 ## 0. 当前真实状态
 
-- 当前机器：Windows；没有 Mac；没有 Apple 开发者账号。
-- 因此**不能**在这台机器上编译、运行 iOS 模拟器、签名或安装到真机。
+- 当前开发机：Windows；没有 Mac、Xcode 或 Apple 开发者账号。
+- 因此**不能**在这台机器上本地编译、运行 iOS 模拟器、签名或安装到真机。
 - 已交付：完整 SwiftUI/SwiftData 源码、`project.yml`、单元测试、GitHub Actions 工作流、应用图标和文档。
-- **尚未验证**：`xcodegen generate`、Xcode 编译、单元测试、模拟器运行、真机安装、实际通知弹窗、深色/大字/VoiceOver 截图。
+- **CI 已验证**：GitHub Actions（macos-15）已执行 `xcodegen generate`、模拟器编译和 16 个单元测试，全部通过（run 50461880195）。
+- **尚未验证**：模拟器逐页 UI、真机安装、实际通知弹窗、通知权限交互、深色/大字号/VoiceOver 截图。
 - 当前部署目标：**iOS 18.0**；你的设备是 iPhone 16 Pro Max、iOS 27.3。需要的 Xcode 必须包含 iOS 18 SDK（Xcode 16 或更高稳定版；以你 Mac 上可用版本为准）。
 
 ## 1. 工程由 XcodeGen 生成
@@ -34,7 +35,7 @@ open DayFlow.xcodeproj
 
 使用步骤：把 `dayflow-native` 推到一个 GitHub 仓库，打开 Actions → iOS CI → 手动运行或 push 触发。CI 日志在 Actions 的运行页面。
 
-- 截至当前：**这份工作流还没有运行过**，因为我这里没有可用的 GitHub 仓库运行环境。
+- 本仓库已推送并触发：<https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>（`BUILD SUCCEEDED`、16 tests / 0 failures、`TEST SUCCEEDED`）。
 - CI 只能证明编译/测试，不能替代 Apple 签名和真机安装。
 - 如果 runner 上没有 iOS 18 SDK 或没有 iPhone 模拟器，先看 `xcodebuild -version`、`xcrun simctl list devices available` 的输出，再调整 runner/Xcode 或部署目标；不要为了过 CI 删测试。
 
@@ -81,13 +82,14 @@ xcrun simctl list devices available
 
 ## 6. 当前未验证与下一步
 
-- [ ] 安装 XcodeGen 并生成 Xcode 工程；
-- [ ] CI 或 Mac 编译通过；
-- [ ] 4 个单元测试文件（Date/Reminder/Backup/Stats）通过；
+- [x] CI 安装 XcodeGen 并生成 Xcode 工程；
+- [x] CI 模拟器编译通过；
+- [x] 4 个单元测试文件（Date/Reminder/Backup/Stats）共 16 个测试通过；
+- [ ] 模拟器逐页 UI 验收；
 - [ ] iPhone 16 Pro Max / iOS 27.3 真机运行；
 - [ ] 本地通知权限、测试提醒、完成/删除后的取消、提前 5 分钟触发；
 - [ ] 深色、最大 Dynamic Type、VoiceOver、小屏/安全区/键盘；
-- [ ] JSON 导出/导入往返与非法文件回滚；
+- [ ] JSON 导出/导入往返与非法文件回滚（单测已覆盖备份逻辑，UI 未验收）；
 - [ ] 最终安装步骤验证。
 
-当前结论：**源码已写，编译/测试/安装均未验证；不能声称已经能装到 iPhone。**
+当前结论：**CI 编译与 16 个单元测试已通过；真机安装、UI 和通知实测尚未验证，不能声称已经能装到 iPhone。**
