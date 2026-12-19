@@ -2,11 +2,11 @@
 
 ## 0. 当前真实状态
 
-- 当前开发机：Windows；没有 Mac、Xcode 或 Apple 开发者账号。
-- 因此**不能**在这台机器上本地编译、运行 iOS 模拟器、签名或安装到真机。
-- 已交付：完整 SwiftUI/SwiftData 源码、`project.yml`、单元测试、GitHub Actions 工作流、应用图标和文档。
-- **CI 已验证**：GitHub Actions（macos-15）已执行 `xcodegen generate`、模拟器编译和 16 个单元测试，全部通过（run 50467487994）；同一运行的 `xtool-build` 也通过，产出未签名的 `xtool/DayFlow.app`。
-- **无 Mac 免费 xtool 路线**：工程已提供 `Package.swift`、`xtool.yml`；本机还需 WSL、Xcode.xip、Apple ID 登录，详见 [XTOOL.md](XTOOL.md)。那条路线在本机尚未完成真机安装。
+- 当前开发机：Windows；没有 Mac、Xcode 或付费 Apple 开发者账号。
+- 因此**不能**在这台机器上运行 iOS 模拟器；真机签名和安装需要走 WSL xtool。WSL 未签名构建已完成。
+- 已交付：SwiftUI + 本地 JSON Store 源码、`project.yml`、单元测试、GitHub Actions 工作流、应用图标和文档。
+- **CI 已验证**：GitHub Actions（macos-15）已执行 `xcodegen generate`、模拟器编译和 18 个单元测试，全部通过（run 50491040015）；同一运行的 `xtool-build` 也通过，产出未签名的 `xtool/DayFlow.app`。
+- **无 Mac 免费 xtool 路线**：WSL、Swift 6.4.4、usbmuxd、Xcode 27.1 组件、xtool 2.0 beta 已就绪，本机 `xtool-beta dev build` 也已通过。还差 USBIPD/iPhone 透传、Apple ID 登录和真机签名；详见 [XTOOL.md](XTOOL.md)。
 - **尚未验证**：模拟器逐页 UI、真机安装、实际通知弹窗、通知权限交互、深色/大字号/VoiceOver 截图。
 - 当前部署目标：**iOS 18.0**；你的设备是 iPhone 16 Pro Max、iOS 27.3。需要的 Xcode 必须包含 iOS 18 SDK（Xcode 16 或更高稳定版；以你 Mac 上可用版本为准）。
 
@@ -36,7 +36,7 @@ open DayFlow.xcodeproj
 
 使用步骤：把 `dayflow-native` 推到一个 GitHub 仓库，打开 Actions → iOS CI → 手动运行或 push 触发。CI 日志在 Actions 的运行页面。
 
-- 本仓库已推送并触发：<https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>（`BUILD SUCCEEDED`、16 tests / 0 failures、`TEST SUCCEEDED`）。
+- 本仓库已推送并触发：<https://github.com/Rem-00/dayflow-native/actions/runs/50491040015>（`BUILD SUCCEEDED`、18 tests / 0 failures、`TEST SUCCEEDED`）。
 - CI 只能证明编译/测试，不能替代 Apple 签名和真机安装。
 - 如果 runner 上没有 iOS 18 SDK 或没有 iPhone 模拟器，先看 `xcodebuild -version`、`xcrun simctl list devices available` 的输出，再调整 runner/Xcode 或部署目标；不要为了过 CI 删测试。
 
@@ -85,7 +85,7 @@ xcrun simctl list devices available
 
 - [x] CI 安装 XcodeGen 并生成 Xcode 工程；
 - [x] CI 模拟器编译通过；
-- [x] 4 个单元测试文件（Date/Reminder/Backup/Stats）共 16 个测试通过；
+- [x] 5 个单元测试文件（Date/Reminder/Backup/Stats/Store）共 18 个测试通过；
 - [ ] 模拟器逐页 UI 验收；
 - [ ] iPhone 16 Pro Max / iOS 27.3 真机运行；
 - [ ] 本地通知权限、测试提醒、完成/删除后的取消、提前 5 分钟触发；
@@ -93,4 +93,4 @@ xcrun simctl list devices available
 - [ ] JSON 导出/导入往返与非法文件回滚（单测已覆盖备份逻辑，UI 未验收）；
 - [ ] 最终安装步骤验证。
 
-当前结论：**CI 编译与 16 个单元测试已通过；真机安装、UI 和通知实测尚未验证，不能声称已经能装到 iPhone。**
+当前结论：**CI 编译与 18 个单元测试已通过，WSL xtool beta 未签名构建也已通过；真机签名安装、UI 和通知实测尚未验证，不能声称已经能装到 iPhone。**

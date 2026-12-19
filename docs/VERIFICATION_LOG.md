@@ -2,10 +2,11 @@
 
 记录时间：2026-12-19（开发机为 Windows；CI 运行在 GitHub Actions macOS）
 
-## 最新 CI：XcodeGen + xtool
+## 最新 CI：XcodeGen + 测试 + xtool
 
-运行：<https://github.com/Rem-00/dayflow-native/actions/runs/50467487994>  
-提交：`ade35967ee68d0cf1cd0b6c83ff22357fdf743bb`（`main`）
+运行：<https://github.com/Rem-00/dayflow-native/actions/runs/50491040015>
+
+提交：`7287a38`（`refactor: replace SwiftData with local JSON store for xtool`）
 
 | 步骤 | 结果 |
 |---|---|
@@ -13,50 +14,59 @@
 | 安装 XcodeGen / `xcodegen generate` | **通过** |
 | `xcodebuild ... build`（iOS Simulator，unsigned） | **`BUILD SUCCEEDED`** |
 | `xcodebuild ... test`（可用 iPhone 模拟器） | **`TEST SUCCEEDED`** |
-| 测试计数 | **16 tests, 0 failures, 0 unexpected** |
-| xtool-build：`xtool dev build` | **通过**；`Build complete!` |
-| xtool 产物 | `Wrote to .../xtool/DayFlow.app`（未签名） |
+| 测试计数 | **18 tests, 0 failures, 0 unexpected** |
+| xtool-build：`xtool dev build`（macOS） | **通过**；产出未签名 `xtool/DayFlow.app` |
 
 测试分组：
 
 - `BackupServiceTests`：2 个通过
 - `DateTests`：7 个通过
+- `DayFlowStoreTests`：2 个通过（JSON 读写往返、备份合并去重）
 - `ReminderPlannerTests`：5 个通过
 - `TaskStatsTests`：2 个通过
 
-xtool 构建日志明确编译了全部源文件，并链接 `DayFlow-App`；该步骤没有 Apple 登录、没有签名、没有安装设备。CI 同时有 Node.js 20 弃用提示和 macOS arm64 队列容量提示，均为非阻塞 annotation。
+## WSL 本机 xtool 验证
 
-## 已执行（静态检查）
+- WSL Ubuntu-24.04；Swift 6.4.4；usbmuxd active。
+- Xcode.xip：`D:\Xcode开发\Xcode_27.1.xip`，2,027,369,056 字节；XAR 目录和实际大小一致。
+- `xtool 1.25.1` 搭配该 Xcode/Swift 时，最小 SwiftUI 工程在 `swift-package` 阶段 signal 11；SwiftData 也因 `SwiftDataMacros` 缺失无法编译。
+- 安装 `xtool 2.0.0-beta.4`；`xtool-beta xcode install ... --slim` 成功，列出 iPhoneOS 27.1 / Simulator 27.1 / MacOSX 27.0。
+- 最小 SwiftUI 工程：`xtool-beta dev build` **通过**，生成 `Hello.app`。
+- 日序移除 SwiftData 后：`xtool-beta dev build` **通过**，生成未签名 `xtool/DayFlow.app`。
+- 这些是本机**未签名构建**验证；没有 Apple ID 登录、USBIPD/iPhone 透传、签名安装或真机启动验证。
+
+## 迁移前静态检查（历史记录）
 
 | 检查 | 方法 | 结果 |
 |---|---|---|
 | Swift 语法解析 | tree-sitter-swift，解析 17 个 `.swift` 文件 | 0 个语法错误 |
-| XcodeGen 配置 | Python PyYAML 解析 `project.yml` | 通过；targets: DayFlow、DayFlowTests；scheme: DayFlow |
+| XcodeGen 配置 | Python PyYAML 解析 `project.yml` | 通过 |
 | xtool 配置 | Python PyYAML 解析 `xtool.yml` | 通过 |
 | CI 配置 | Python PyYAML 解析 `.github/workflows/ios-ci.yml` | 通过 |
 | xtool Info.plist | Python plistlib 解析 `Support/xtool-Info.plist` | 通过 |
 | AppIcon | Pillow 检查 10 个 PNG 的尺寸和 RGB 模式 | 通过 |
-| Python 辅助脚本 | `python -m py_compile Scripts/find-simulator.py` | 通过 |
-| 项目文件数量 | 49 个文件（提交时） | 已核对 |
 
-## 未验证（需要 Mac/真机/手工操作）
+## 未验证（需要真机/手工操作）
 
-- 本地 Mac 上的 Xcode 打开与调试
-- 模拟器逐页 UI 操作、空状态、任务 CRUD、导入导出流程
-- iPhone 16 Pro Max / iOS 27.3 真机运行、签名、安装
-- xtool 在 Windows/WSL 的本机 `xtool dev`、免费 Apple ID 签名和 USB 安装
+- Apple ID 登录（`xtool-beta setup`）与开发证书信任
+- USBIPD 安装、iPhone USB 透传、`xtool-beta dev` 签名安装
+- iPhone 16 Pro Max / iOS 27.3 真机运行
 - 实际通知弹窗、权限请求/拒绝、锁屏/后台触发、完成/删除后的取消
+- 模拟器逐页 UI、任务 CRUD、导入导出流程
 - 深色/最大字号/VoiceOver/小屏键盘验收
 - App Store Connect / TestFlight 流程
 
-## Windows 本机 xtool 前置状态
+## 本地复现命令
 
-- 未安装可用的 WSL Linux 发行版（`wsl --status` 提示无已安装分发版）。
-- 未下载 Xcode.xip。
-- 未进行 Apple ID / 2FA 登录。
-- 需要按 [XTOOL.md](XTOOL.md) 在桌面完成这些步骤后才能继续 `xtool dev`。
+WSL xtool beta（需先 `xtool-beta xcode install ... --slim` 并完成 Apple ID 登录）：
 
-## 本地复现命令（Mac）
+```bash
+export PATH="/opt/swift-6.4.4/usr/bin:$PATH"
+cd /mnt/c/Users/12073/Documents/deepseek-harness/default-workspace/dayflow-native
+xtool-beta dev build
+```
+
+Mac 模拟器：
 
 ```bash
 cd dayflow-native
@@ -65,7 +75,6 @@ xcodebuild -project DayFlow.xcodeproj -scheme DayFlow \
   -configuration Debug -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO build
-xcrun simctl list devices available
 xcodebuild -project DayFlow.xcodeproj -scheme DayFlow \
   -configuration Debug -sdk iphonesimulator \
   -destination 'platform=iOS Simulator,name=<可用 iPhone>' \

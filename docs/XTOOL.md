@@ -2,21 +2,32 @@
 
 ## 现状
 
+截至 2026-12-19：
+
 - 工程已改成 xtool 可用的 SwiftPM 结构：根目录 `Package.swift`，代码在 `Sources/DayFlow/`，配置在 `xtool.yml`。
-- GitHub Actions 的 `xtool-build` job 已在 `macos-15` 上实际运行并通过：`xtool dev build` 输出 `Build complete!` 和 `Wrote to .../xtool/DayFlow.app`。
-- 这是**未签名构建**，没有使用 Apple ID，也没有连接 iPhone。
-- 原有 XcodeGen + 模拟器 + 16 个单元测试的 CI 仍然通过。
-- 当前 Windows 开发机**还没有可用的 WSL 发行版**，未下载 Xcode.xip，也没有进行 Apple ID 登录；所以还没装机。
+- **数据层已从 SwiftData 改为本地 JSON Store**：Linux 版 xtool 不支持 SwiftData 的专有宏（`SwiftDataMacros`，xtool issue #149），`@Model`/`@Query` 无法在 WSL 编译。功能和备份格式保持不变。
+- WSL Ubuntu-24.04 已安装；Swift 6.4.4、usbmuxd、Xcode 27.1 组件、xtool 2.0.0-beta.4 均已就绪。
+- **WSL 本机 `xtool-beta dev build` 已成功**，生成 `xtool/DayFlow.app`（未签名）。稳定版 xtool 1.25.1 搭配 Xcode 27.1 / Swift 6.4.4 时连最小 SwiftUI 工程都会崩溃，因此本机使用 2.0 beta。
+- GitHub Actions 的 `xtool-build` job 已通过；XcodeGen + 测试 job 由 CI 持续验证。
+- **仍未完成**：USBIPD 安装与 iPhone USB 透传、Apple ID 登录（`xtool-beta setup`）、真机签名安装和通知验收。
+- Xcode.xip 位于 `D:\Xcode开发\Xcode_27.1.xip`（WSL 路径 `/mnt/d/Xcode开发/Xcode_27.1.xip`），已校验完整。
 
-## 前置条件（这台电脑目前缺这些）
+## 前置条件
 
-1. **WSL2 + Ubuntu**：当前 `wsl --status` 显示没有已安装的 Linux 发行版。
-2. **USB 透传**：WSL 要访问 iPhone，需要 USBIPD，或文档提到的 iTunes 中继方案。
-3. **Swift 6.4**（Linux 工具链）。
-4. **usbmuxd**（和可选的 `libimobiledevice-utils`）。
-5. **Xcode.xip**（xtool 文档当前写 Xcode 27.1）：从 Apple Developer 下载页登录后下载。文件很大，需预留磁盘。
-6. **xtool AppImage**。
-7. **一个 Apple ID**：免费个人账号即可使用 xtool 的密码登录模式；免费签名通常 7 天过期。
+已具备：
+
+- WSL2 + Ubuntu-24.04（用户 `rem`）
+- Swift 6.4.4（`/opt/swift-6.4.4`）
+- usbmuxd + libimobiledevice-utils
+- Xcode 27.1.xip（2,027,369,056 字节）
+- xtool 2.0.0-beta.4，并已执行 `xtool-beta xcode install ... --slim`
+
+仍缺：
+
+1. **USB 透传**：Windows 安装 USBIPD，把 iPhone attach 到 WSL。
+2. **iPhone**：数据线连接、信任电脑、开启开发者模式。
+3. **Apple ID**：免费个人账号，用于 `xtool-beta setup` 的密码登录模式；免费签名通常 7 天过期。
+   Apple ID 密码、2FA 只在用户本机终端输入。
 
 ## 安装步骤
 
@@ -52,17 +63,22 @@ usbmuxd --help
 如果遇到 `Error: AFCClient.Error.muxError`，可参考 xtool issue #19 中的 iTunes 中继方案：  
 <https://github.com/xtool-org/xtool/issues/19#issuecomment-2898986718>
 
-### 4. 安装 xtool
+### 4. 安装 xtool 2.0 beta
 
-在 Ubuntu 中执行：
+Xcode 27.1 / Swift 6.4.4 需要 xtool 2.0 beta；稳定版 1.25.1 在本机验证时会崩溃。示例：
 
 ```bash
 curl -fL \
-  "https://github.com/xtool-org/xtool/releases/latest/download/xtool-$(uname -m).AppImage" \
-  -o xtool
-chmod +x xtool
-sudo mv xtool /usr/local/bin/
-xtool --help
+  "https://github.com/xtool-org/xtool/releases/download/2.0.0-beta.4/xtool-$(uname -m).AppImage" \
+  -o xtool-beta.AppImage
+chmod +x xtool-beta.AppImage
+```
+
+本机为了绕过 WSL 的 AppImage/FUSE 问题，使用解包后的 `AppRun` 包装为 `xtool-beta` 命令。安装完成后：
+
+```bash
+xtool-beta --version
+xtool-beta xcode install /mnt/d/Xcode开发/Xcode_27.1.xip --slim
 ```
 
 ### 5. 下载 Xcode.xip
@@ -72,8 +88,10 @@ xtool --help
 ### 6. 一次性登录和 SDK 设置
 
 ```bash
-xtool setup
+xtool-beta setup
 ```
+
+如果 Xcode 已经用 `xtool-beta xcode install` 装好，`setup` 只会继续做 Apple ID 登录。
 
 选择：
 
@@ -88,19 +106,20 @@ xtool setup
 
 ```bash
 cd /mnt/c/Users/12073/Documents/deepseek-harness/default-workspace/dayflow-native
-xtool dev
+xtool-beta dev
 ```
 
-第一次运行可能需要在手机上点“信任”、打开开发者模式，或手动信任开发者证书（设置 → 通用 → VPN 与设备管理）。若首次配对后报错，按 xtool 文档重新运行 `xtool dev`。
+第一次运行可能需要在手机上点“信任”、打开开发者模式，或手动信任开发者证书（设置 → 通用 → VPN 与设备管理）。若首次配对后报错，按 xtool 文档重新运行 `xtool-beta dev`。
 
-xtool 会自动注册设备、生成证书/App ID/描述文件并签名安装。免费账号的签名约 **7 天过期**；到期前重新运行 `xtool dev` 即可重签。
+xtool 会自动注册设备、生成证书/App ID/描述文件并签名安装。免费账号的签名约 **7 天过期**；到期前重新运行 `xtool-beta dev` 即可重签。
 
 ## 限制
 
 - WSL 中没有 iOS 模拟器；这条路线只能测真机，不能跑模拟器 UI。
 - xtool 对免费账号会给 Bundle ID 加前缀（如 `XTL-...`）；第一版不依赖固定 Bundle ID。
 - 免费 Apple ID 是 7 天签名；不能代替付费 TestFlight/App Store 分发。
-- xtool 2.0 对 Xcode 工程的支持仍标为 Beta；本项目走的是它文档中的 SwiftPM 稳定路线。
+- xtool 2.0 对 Xcode 工程的支持仍标为 Beta；本项目走的是 SwiftPM 源。
+- **xtool 的 Linux 版尚不支持 SwiftData 宏**；本项目已改为 Codable + 本地 JSON。若重新引入 SwiftData，WSL xtool 会再次无法编译。
 - 我们的 `Package.swift` 使用 Swift 5 语言模式，和现有 Xcode 目标的 Swift 5 设置一致，以避免 Swift 6 严格并发检查改变现状。
 
 ## 相关文件

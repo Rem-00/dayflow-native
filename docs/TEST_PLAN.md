@@ -7,6 +7,7 @@
 | `Tests/DateTests.swift` | 日期键解析/格式化、跨年、跨天、闰日、DST 日期序列、跨午夜提醒、问候语边界、时长文本、时段分类 |
 | `Tests/ReminderPlannerTests.swift` | 待办任务提醒计划、提前量、完成/关闭提醒/过去时间不调度、纯触发时间辅助 |
 | `Tests/BackupServiceTests.swift` | 备份编码/解析、合并计数、重复跳过、设置恢复字段、非法 schema 拒绝 |
+| `Tests/DayFlowStoreTests.swift` | JSON Store 读写往返、设置持久化、备份合并去重与设置恢复 |
 | `Tests/TaskStatsTests.swift` | 单日统计/完成率/逾期/待办/排序；累计统计 |
 
 运行命令（Mac 或 CI）：
@@ -23,7 +24,7 @@ xcodebuild -project DayFlow.xcodeproj -scheme DayFlow \
 
 GitHub Actions 会自动选第一个可用 iPhone 模拟器；配置见 `.github/workflows/ios-ci.yml`。
 
-本次结果（run 50461880195）：构建 `BUILD SUCCEEDED`；BackupService 2、Date 7、ReminderPlanner 5、TaskStats 2，共 **16 tests / 0 failures / 0 unexpected**；`TEST SUCCEEDED`。日志：<https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>。
+本次结果（run 50491040015）：构建 `BUILD SUCCEEDED`；BackupService 2、Date 7、DayFlowStore 2、ReminderPlanner 5、TaskStats 2，共 **18 tests / 0 failures / 0 unexpected**；`TEST SUCCEEDED`。日志：<https://github.com/Rem-00/dayflow-native/actions/runs/50491040015>。
 
 ## 手动验收（Mac / 真机，当前未执行）
 
@@ -53,5 +54,5 @@ GitHub Actions 会自动选第一个可用 iPhone 模拟器；配置见 `.github
 ## 当前执行状态
 
 - 自动化：已在 GitHub Actions（macos-15）通过；见上。
-- 手工/模拟器/真机：未执行。当前开发机 Windows 无 Xcode、无 iOS 模拟器、无 Apple 账号；这些项需在 Mac 或真机上完成。
+- 手工/模拟器/真机：未执行。当前开发机 Windows 无 Xcode、无 iOS 模拟器；Windows/WSL 本机 xtool beta 已完成未签名构建，但签名安装需要 Apple ID 登录、USBIPD 和 iPhone。
 - 未执行前，不能把具体 UI 行为、通知弹窗、签名和真机安装写成已验证。

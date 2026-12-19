@@ -1,5 +1,7 @@
 # 日序原生 iPhone App — 实施计划
 
+> **2026-12-19 实现更新**：持久层已从 SwiftData 改为本地 JSON Store（`DayFlowStore`），因为 Linux 版 xtool 不支持 SwiftData 专有宏。当前验证状态以 `README.md`、`docs/VERIFICATION_LOG.md`、`docs/KNOWN_ISSUES.md` 为准；本文中的 SwiftData/早期数量描述是历史计划。
+
 ## 1. 目标与非目标
 
 **目标**：只给用户本人使用的 iPhone 原生 App，保留当前日序的核心功能：任务记录、按日期查看安排、按时段提醒并记录时长、日终复盘、累计进度、待办池、分类与主题、JSON 备份/恢复。数据全部存在手机本地，离线可用。
@@ -44,7 +46,7 @@
 
 任务编辑与复盘编辑使用 sheet；主导航使用 TabView + NavigationStack。
 
-## 4. 数据模型（SwiftData，Schema V1）
+## 4. 数据模型（早期设计为 SwiftData；现已改为 JSON Store）
 
 | 实体 | 字段 | 约束/说明 |
 |---|---|---|
@@ -60,7 +62,7 @@
 - 开始时间 + 提前量 → 触发日期；提前量可为 0。跨午夜（例如 00:15 提前 30 分钟）由 Calendar 计算到前一天。
 - 仅为 `pending` 且 `remindEnabled`、且存在日期/开始时间的任务调度。每次调度先移除同 ID 的待发请求。
 - 系统最多保留有限数量的待发本地通知；当前按触发时间排序，只调度最近 60 条，回到前台时重新计算。
-- 删除、完成、取消完成、关闭提醒、改时间/提前量都重排或移除对应通知；完成不会由通知延迟误判，任务状态以 SwiftData 为准。
+- 删除、完成、取消完成、关闭提醒、改时间/提前量都重排或移除对应通知；完成不会由通知延迟误判，任务状态以本地数据为准。
 - 应用回到前台、通知权限变为允许时，重新调度所有任务。时区/系统时间变化后也在前后台切换时重排；第一版不处理“App 启动时自动感知系统时钟突变”的实时监听。
 - 不使用重复通知规则（当前任务均为单次）；这是第一版范围，后续可追加重复规则。`12/24` 小时制由系统 DatePicker 显示处理；时间值按 24 小时存储解析。
 
@@ -70,7 +72,7 @@
 待办(pending, schedule=nil) --添加日期/时间--> 已安排(pending)
 已安排 --完成--> 已完成(done) --取消完成--> 已安排
 已安排 --日期早于今天--> 逾期(计算) --顺延--> 今天/指定日期
-任务 --删除--> 删除确认 --确认--> SwiftData 删除 + 通知取消
+任务 --删除--> 删除确认 --确认--> Store 删除 + 通知取消
 通知权限: 未询问 --首次保存提醒/点允许--> 请求中 --允许--> 已开启
                                                --拒绝--> 已拒绝（提供系统设置入口）
 ```
@@ -96,16 +98,16 @@
 
 - 当前 Windows 无 Mac、无 Apple 开发者账号：不能在本机编译、签名、跑模拟器或装真机。已交付源码、`project.yml`、单元测试、CI 工作流和文档。
 - 工程由 XcodeGen 的 `project.yml` 生成；不手改 `.xcodeproj`。App 目标名 `DayFlow`，Bundle ID `com.personal.dayflow`，部署目标 iOS 18.0。
-- 验证路径 1（CI）：`dayflow-native` 已推送到 GitHub；`.github/workflows/ios-ci.yml` 在 `macos-15` 上安装 XcodeGen、生成工程、构建模拟器版本并运行单元测试，结果通过（16 tests / 0 failures）。CI 不需要签名，但只能证明编译/测试，不解决真机安装。
+- 验证路径 1（CI）：`dayflow-native` 已推送到 GitHub；`.github/workflows/ios-ci.yml` 在 `macos-15` 上安装 XcodeGen、生成工程、构建模拟器版本并运行单元测试，结果通过（18 tests / 0 failures）。CI 不需要签名，但只能证明编译/测试，不解决真机安装。
 - 验证路径 2（Mac）：按 `docs/BUILD_AND_INSTALL.md` 操作；免费 Apple ID 的签名 7 天过期，付费账号更长。
-- 当前状态：**CI 编译与 16 个单元测试已通过；本地 Mac/模拟器 UI、真机安装与通知实测未验证**。没有已验证的 UI 截图或真机截图。
+- 当前状态：**CI 编译与 18 个单元测试已通过；WSL xtool beta 未签名构建已通过；本地模拟器 UI、真机签名安装与通知实测未验证**。没有已验证的 UI 截图或真机截图。
 
 ## 10. 主要风险与应对
 
 | 风险 | 应对 |
 |---|---|
 | 无 Mac 导致首次编译失败 | 使用保守 API、XcodeGen 配置、CI 构建路径；Windows 上不冒充编译。首次在 Mac/CI 编译后按日志修复。 |
-| 数据丢失 / SwiftData 迁移失败 | 保存失败 rollback；导出 JSON 为逃生口；V2 迁移需增加 stage 并先备份；不原地改 V1 模型。 |
+| 数据丢失 / 本地存储损坏 | 保存失败回滚内存快照；导出 JSON 为逃生口；启动时读取失败则显示错误页，不覆盖原文件。 |
 | 本地通知错误/重复/旧时间弹窗 | 同 ID 先移除；只调度 pending+提醒开启；完成/删除/关闭同步取消；回前台重排；60 条上限。 |
 | 免费签名 7 天过期、换 Team/Bundle ID | 文档提前警告；操作前导出备份；重签前备份。 |
 | 旧 PWA 数据未迁移 | 明确列为 P1；先取真实样本做字段映射与回滚设计，不猜字段。 |
@@ -113,7 +115,7 @@
 
 ## 11. P0 验收条件（Given / When / Then）
 
-1. **任务保存**：Given 空白标题，When 点保存，Then 出现“标题不能为空”且编辑器不关闭；Given 合法任务，When 保存，Then SwiftData 可查且重启后仍在。
+1. **任务保存**：Given 空白标题，When 点保存，Then 出现“标题不能为空”且编辑器不关闭；Given 合法任务，When 保存，Then 重启后仍在。
 2. **今天与日期切换**：Given 有日期任务，When 切换日期，Then 只显示该日期任务；逾期只在今天页出现并可顺延。
 3. **提醒**：Given 已授权且任务 09:00 提前 5 分，When 保存，Then 待发请求标识含任务 UUID、时间为 08:55；Given 完成/删除，Then 对应待发请求被移除。
 4. **未来与待办**：Given 未来 7/30/90/180 天切换，When 查看，Then 只显示对应范围内的日期；无日期任务进入待办。
@@ -135,7 +137,7 @@
 
 ## 14. 当前实现状态
 
-- 已写入：SwiftData V1 模型、日期工具、本地通知规则、备份服务、五个页签、任务/复盘编辑、设置、10 个 AppIcon、4 个测试文件、`project.yml`、CI 工作流和构建文档。
-- 已运行并通过：GitHub Actions（macos-15）的 XcodeGen 生成、模拟器编译、16 个单元测试；运行记录见 <https://github.com/Rem-00/dayflow-native/actions/runs/50461880195>。
+- 已写入：本地 JSON Store 与 Codable 模型、日期工具、本地通知规则、备份服务、五个页签、任务/复盘编辑、设置、10 个 AppIcon、5 个测试文件、`project.yml`、CI 工作流和构建文档。
+- 已运行并通过：GitHub Actions（macos-15）的 XcodeGen 生成、模拟器编译、18 个单元测试；运行记录见 <https://github.com/Rem-00/dayflow-native/actions/runs/50491040015>。
 - 未运行：本地 Mac/Xcode、模拟器逐页 UI、真机、实际通知、截图验收、最终装机。
 - 下一次需要你的动作：在 Mac 上做模拟器/真机验收；详见 `docs/BUILD_AND_INSTALL.md`。

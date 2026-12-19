@@ -1,5 +1,14 @@
 # 变更记录
 
+## 0.2.0 — 2026-12-19（xtool 免费路线适配）
+
+- 将 SwiftData 数据层替换为 Codable 值模型 + 本地 JSON Store；新增 `DayFlowStore`、原子写与失败回滚、合并导入。原因：Linux 版 xtool 不支持 SwiftData 的专有宏（issue #149）。
+- 五个页签、通知、复盘、进度、设置和 JSON 备份导入导出功能保持不变。
+- 新增 `DayFlowStoreTests`（读写往返、备份合并去重）；测试总数 16 → 18。
+- GitHub Actions run 50491040015：18 tests / 0 failures，XcodeGen 构建与 xtool 无签名构建均通过。
+- WSL 本机验证：Swift 6.4.4 + usbmuxd + Xcode 27.1 组件 + xtool 2.0.0-beta.4；`xtool-beta dev build` 成功生成未签名 `DayFlow.app`。
+- 更新架构、数据模型、xtool、已知问题和交接文档。Apple ID 登录、USBIPD/iPhone 透传、真机安装与通知实测仍未验证。
+
 ## 0.1.1 — 2026-12-19（CI 构建与测试验证）
 
 - GitHub Actions（macos-15）run 50461880195：XcodeGen 生成工程、iOS Simulator 构建成功。

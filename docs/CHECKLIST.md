@@ -6,12 +6,12 @@
 
 | 编号 | 项目 | 验收条件 | 验证方式 | 状态 |
 |---|---|---|---|---|
-| B1 | XcodeGen 工程 | `xcodegen generate` 生成 `DayFlow.xcodeproj` | Mac/CI 执行 | **已通过**（CI run 50461880195） |
+| B1 | XcodeGen 工程 | `xcodegen generate` 生成 `DayFlow.xcodeproj` | Mac/CI 执行 | **已通过**（CI run 50491040015） |
 | B2 | 模拟器编译 | iOS Simulator Debug 编译成功 | `.github/workflows/ios-ci.yml` 或 Mac 本机 | **已通过**（`BUILD SUCCEEDED`） |
-| B3 | 单元测试 | Date/Reminder/Backup/Stats 四组共 16 个测试通过 | `xcodebuild ... test` | **已通过**（16 tests, 0 failures） |
-| B4 | 真机安装 | iPhone 16 Pro Max / iOS 27.3 运行 | Mac + 签名 | 未验证（无 Mac/账号） |
-| B5 | xtool SwiftPM 无签名构建 | `xtool dev build` 产出 `.app` | GitHub Actions `xtool-build` | **已通过**（run 50467487994；`xtool/DayFlow.app`） |
-| B6 | xtool 免费 Apple ID 真机签名安装 | WSL + Xcode.xip + Apple ID | `xtool dev` | 未验证（本机无 WSL 发行版/Xcode.xip/Apple ID 登录） |
+| B3 | 单元测试 | Date/Reminder/Backup/Stats/Store 五组共 18 个测试通过 | `xcodebuild ... test` | **已通过**（18 tests, 0 failures） |
+| B4 | 真机安装 | iPhone 16 Pro Max / iOS 27.3 运行 | Mac + 签名或 WSL xtool | 未验证 |
+| B5 | xtool SwiftPM 无签名构建 | `xtool dev build` 产出 `.app` | GitHub Actions `xtool-build` + WSL 本机 | **已通过**（run 50491040015；`xtool/DayFlow.app`；WSL 用 xtool-beta 也通过） |
+| B6 | xtool 免费 Apple ID 真机签名安装 | WSL + Xcode.xip + Apple ID | `xtool-beta dev` | 部分完成：WSL/Swift/usbmuxd/Xcode/xtool beta 就绪；USBIPD、iPhone 透传、Apple ID 登录待用户 |
 
 ## P0 功能
 
