@@ -1,0 +1,64 @@
+# 日序原生版（DayFlow Native）
+
+专为 iPhone 重写的原生日序：SwiftUI + SwiftData，数据全部保存在本机，提醒使用 iPhone 本地通知，不依赖电脑、网页、账号或网络。
+
+- 目标设备：iPhone 16 Pro Max（iOS 27.3）
+- 部署目标：iOS 18.0
+- 当前环境：Windows、无 Mac、无 Apple 开发者账号
+- **当前状态：源码已完成，编译 / 单元测试 / 真机安装均未验证**
+
+## 功能（第一版）
+
+- 任务：标题、日期、开始时间、时长、分类、优先级、备注、提醒
+- 今天：日期导航、任务时间分组、逾期折叠与顺延
+- 未来：7 / 30 / 90 / 180 天
+- 待办：无日期任务，可补充日期
+- 提醒：本地通知；完成、删除、关闭提醒时取消；只调度最近 60 条
+- 复盘：按日期写入/编辑
+- 进度：累计完成率、今日进度、最近 7 天投入、按分类累计
+- 设置：分类、外观、通知权限/测试、JSON 导出/导入、清空（二次确认）
+- 全部离线：没有网络层、第三方 SDK、账号或云同步
+
+网页版的远程访问、Bark、Windows 通知不迁入原生版。
+
+## 快速开始（需要 Mac 或 CI）
+
+```bash
+brew install xcodegen
+cd dayflow-native
+xcodegen generate
+open DayFlow.xcodeproj
+```
+
+没有 Mac 时，可把本目录推送到 GitHub，运行 `.github/workflows/ios-ci.yml`（macos-15）进行模拟器编译和单元测试。CI 不能代替签名与真机安装。
+
+完整说明见 [docs/BUILD_AND_INSTALL.md](docs/BUILD_AND_INSTALL.md)。
+
+## 结构
+
+```text
+dayflow-native/
+├─ App/                入口、数据容器
+├─ Models/             SwiftData 模型、Schema V1、统计
+├─ Services/           日期、通知、JSON 备份
+├─ Views/              今天、未来、待办、进度、设置、编辑器
+├─ Components/         任务行
+├─ DesignSystem/       颜色与外观
+├─ Resources/          AppIcon
+├─ Tests/              日期、提醒规划、备份测试
+├─ docs/               计划、构建、任务清单、测试、已知问题
+├─ project.yml         XcodeGen 工程源
+└─ .github/workflows/  macOS CI
+```
+
+## 验证状态
+
+已写的自动化测试覆盖日期/闰日/DST 日期序列、提醒规划、备份合并与非法 schema。**尚未执行**，因为当前环境没有 Swift 编译器或 Mac。
+
+实施计划与验收口径见 [docs/PLAN.md](docs/PLAN.md)，当前缺陷见 [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md)，逐项状态见 [docs/CHECKLIST.md](docs/CHECKLIST.md)，已做/未做校验见 [docs/VERIFICATION_LOG.md](docs/VERIFICATION_LOG.md)，交接说明见 [docs/HANDOFF.md](docs/HANDOFF.md)。
+
+## 数据安全
+
+- 数据存在 App 的本地 SwiftData 存储中；卸载、改 Bundle ID/Team 或删除重装可能丢失。
+- 设置页可导出 JSON。重签、升级或更换设备前先导出备份。
+- 本工程不收集数据，不发起网络请求，不请求 Apple ID/密码/证书。

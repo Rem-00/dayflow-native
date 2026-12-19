@@ -1,0 +1,58 @@
+name: iOS CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Build for simulator (unsigned)
+        run: |
+          xcodebuild \
+            -project DayFlow.xcodeproj \
+            -scheme DayFlow \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Test on an available iPhone simulator
+        run: |
+          mkdir -p build
+          UDID=$(python3 Scripts/find-simulator.py)
+          echo "Simulator UDID: $UDID"
+          xcodebuild \
+            -project DayFlow.xcodeproj \
+            -scheme DayFlow \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath build/DayFlowTests.xcresult \
+            test
+
+      - name: Upload test result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: build/DayFlowTests.xcresult
+          if-no-files-found: ignore
