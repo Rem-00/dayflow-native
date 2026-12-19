@@ -1,0 +1,4 @@
+version: 1
+bundleID: com.personal.dayflow
+iconPath: Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024x1024@1x.png
+infoPath: Support/xtool-Info.plist

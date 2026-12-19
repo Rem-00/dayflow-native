@@ -19,12 +19,7 @@ targets:
     platform: iOS
     deploymentTarget: "18.0"
     sources:
-      - path: App
-      - path: Models
-      - path: Services
-      - path: Views
-      - path: Components
-      - path: DesignSystem
+      - path: Sources/DayFlow
       - path: Resources
     settings:
       base:

@@ -12,6 +12,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate xtool SwiftPM package
+        run: swift package describe
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
