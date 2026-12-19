@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -104,7 +103,7 @@ enum BackupError: LocalizedError {
         case .unreadableFile:
             return "无法读取所选文件。"
         case .saveFailed(let detail):
-            return "导入写入本地数据库失败，原有数据未改变：\(detail)"
+            return "导入写入本地存储失败，原有数据未改变：\(detail)"
         }
     }
 }
@@ -216,85 +215,6 @@ enum BackupService {
         return PreparedImport(envelope: envelope, summary: summary)
     }
 
-    static func apply(
-        _ envelope: BackupEnvelope,
-        in context: ModelContext
-    ) throws -> ImportSummary {
-        let existingTasks = try context.fetch(FetchDescriptor<TaskItem>())
-        let existingReviews = try context.fetch(FetchDescriptor<DayReview>())
-        let existingSettings = try context.fetch(FetchDescriptor<AppSettings>()).first
-
-        var seenTaskIDs = Set(existingTasks.map { $0.id })
-        var seenReviewKeys = Set(existingReviews.map { $0.dateKey })
-        var newTasks = 0
-        var skippedTasks = 0
-        var newReviews = 0
-        var skippedReviews = 0
-
-        for task in envelope.tasks {
-            guard seenTaskIDs.insert(task.id).inserted else {
-                skippedTasks += 1
-                continue
-            }
-            let imported = TaskItem(
-                id: task.id,
-                title: task.title,
-                scheduledDate: task.scheduledDate,
-                startTime: task.startTime,
-                durationMinutes: task.durationMinutes,
-                category: task.category,
-                priority: task.priority,
-                notes: task.notes,
-                status: task.status,
-                createdAt: task.createdAt,
-                updatedAt: task.updatedAt,
-                completedAt: task.completedAt,
-                remindEnabled: task.remindEnabled,
-                remindBefore: task.remindBefore
-            )
-            context.insert(imported)
-            newTasks += 1
-        }
-
-        for review in envelope.reviews {
-            guard seenReviewKeys.insert(review.dateKey).inserted else {
-                skippedReviews += 1
-                continue
-            }
-            context.insert(
-                DayReview(dateKey: review.dateKey, note: review.note, updatedAt: review.updatedAt)
-            )
-            newReviews += 1
-        }
-
-        if let existingSettings {
-            apply(settings: envelope.settings, to: existingSettings)
-        } else {
-            context.insert(
-                AppSettings(
-                    theme: envelope.settings.theme,
-                    categoriesText: envelope.settings.categoriesText,
-                    defaultDurationMinutes: envelope.settings.defaultDurationMinutes,
-                    defaultRemindBefore: envelope.settings.defaultRemindBefore
-                )
-            )
-        }
-
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw BackupError.saveFailed(error.localizedDescription)
-        }
-
-        return ImportSummary(
-            newTasks: newTasks,
-            skippedTasks: skippedTasks,
-            newReviews: newReviews,
-            skippedReviews: skippedReviews
-        )
-    }
-
     private static func validate(envelope: BackupEnvelope, calendar: Calendar) throws {
         for (index, task) in envelope.tasks.enumerated() {
             let label = "第 \(index + 1) 条"
@@ -345,11 +265,36 @@ enum BackupService {
         }
     }
 
-    private static func apply(settings: BackupSettings, to target: AppSettings) {
-        target.theme = settings.theme
-        target.categoriesText = settings.categoriesText
-        target.defaultDurationMinutes = settings.defaultDurationMinutes
-        target.defaultRemindBefore = settings.defaultRemindBefore
-        target.updatedAt = Date()
+}
+
+extension BackupTask {
+    var taskItem: TaskItem {
+        TaskItem(
+            id: id,
+            title: title,
+            scheduledDate: scheduledDate,
+            startTime: startTime,
+            durationMinutes: durationMinutes,
+            category: category,
+            priority: priority,
+            notes: notes,
+            status: status,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            completedAt: completedAt,
+            remindEnabled: remindEnabled,
+            remindBefore: remindBefore
+        )
+    }
+}
+
+extension BackupSettings {
+    var appSettings: AppSettings {
+        AppSettings(
+            theme: theme,
+            categoriesText: categoriesText,
+            defaultDurationMinutes: defaultDurationMinutes,
+            defaultRemindBefore: defaultRemindBefore
+        )
     }
 }

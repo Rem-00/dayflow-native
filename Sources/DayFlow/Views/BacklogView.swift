@@ -1,9 +1,10 @@
 import SwiftUI
-import SwiftData
 
 struct BacklogView: View {
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
-    @Query private var allTasks: [TaskItem]
+
+    private var allTasks: [TaskItem] { store.tasks }
     @State private var editorRequest: TaskEditorRequest?
 
     private var backlogTasks: [TaskItem] {

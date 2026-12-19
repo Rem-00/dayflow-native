@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 struct UpcomingDayGroup: Identifiable {
     let dateKey: String
@@ -9,8 +8,10 @@ struct UpcomingDayGroup: Identifiable {
 }
 
 struct UpcomingView: View {
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
-    @Query private var allTasks: [TaskItem]
+
+    private var allTasks: [TaskItem] { store.tasks }
     @State private var rangeDays = 30
     @State private var editorRequest: TaskEditorRequest?
 

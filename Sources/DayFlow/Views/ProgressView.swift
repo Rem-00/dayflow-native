@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 struct ProgressDayBar: Identifiable {
     let key: String
@@ -19,9 +18,11 @@ struct CategoryProgress: Identifiable {
 }
 
 struct ProgressDashboardView: View {
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
-    @Query private var allTasks: [TaskItem]
-    @Query private var reviews: [DayReview]
+
+    private var allTasks: [TaskItem] { store.tasks }
+    private var reviews: [DayReview] { store.reviews }
     @State private var showReviewEditor = false
 
     private var calendar: Calendar { dateProvider.calendar }

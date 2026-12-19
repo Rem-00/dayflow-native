@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import Foundation
 
 struct TaskEditorRequest: Identifiable {
@@ -41,10 +40,9 @@ struct TaskEditorView: View {
     let request: TaskEditorRequest
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var context
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
     @Environment(NotificationManager.self) private var notifications
-    @Query private var settingsList: [AppSettings]
 
     @State private var draft: TaskDraft
     @State private var dateEnabled: Bool
@@ -66,7 +64,7 @@ struct TaskEditorView: View {
     private var isEditing: Bool { request.task != nil }
 
     private var categoryOptions: [String] {
-        var options = settingsList.first?.categories ?? ["学习"]
+        var options = store.settings.categories
         if !draft.category.isEmpty, !options.contains(draft.category) {
             options.insert(draft.category, at: 0)
         }
@@ -257,10 +255,10 @@ struct TaskEditorView: View {
 
     private func applyDefaultsIfNeeded() {
         guard !didApplyDefaults else { return }
-        if !isEditing, let settings = settingsList.first {
-            draft.category = settings.categories.first ?? "学习"
-            draft.durationMinutes = settings.defaultDurationMinutes
-            draft.remindBefore = settings.defaultRemindBefore
+        if !isEditing {
+            draft.category = store.settings.categories.first ?? "学习"
+            draft.durationMinutes = store.settings.defaultDurationMinutes
+            draft.remindBefore = store.settings.defaultRemindBefore
         }
         didApplyDefaults = true
     }
@@ -284,7 +282,7 @@ struct TaskEditorView: View {
         let startTime = dateEnabled && timeEnabled ? draft.startTime : nil
         let reminderEnabled = scheduledDate != nil && startTime != nil && draft.remindEnabled
 
-        if let task = request.task {
+        if var task = request.task {
             task.title = trimmedTitle
             task.scheduledDate = scheduledDate
             task.startTime = startTime
@@ -312,14 +310,13 @@ struct TaskEditorView: View {
                 remindEnabled: reminderEnabled,
                 remindBefore: max(0, draft.remindBefore)
             )
-            context.insert(task)
             persist(task)
         }
     }
 
     private func persist(_ task: TaskItem) {
         do {
-            try context.save()
+            try store.upsertTask(task)
             notifications.schedule(task: task)
             if task.remindEnabled, !notifications.isAuthorized {
                 notifications.requestAuthorizationIfNeeded()
@@ -327,7 +324,6 @@ struct TaskEditorView: View {
             isSaving = false
             dismiss()
         } catch {
-            context.rollback()
             isSaving = false
             errorMessage = "任务没有保存：\(error.localizedDescription)"
         }
@@ -335,13 +331,11 @@ struct TaskEditorView: View {
 
     private func deleteTask() {
         guard let task = request.task else { return }
-        notifications.cancel(taskID: task.id)
-        context.delete(task)
         do {
-            try context.save()
+            try store.deleteTask(taskID: task.id)
+            notifications.cancel(taskID: task.id)
             dismiss()
         } catch {
-            context.rollback()
             errorMessage = "任务没有删除：\(error.localizedDescription)"
         }
     }

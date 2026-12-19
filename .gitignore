@@ -15,6 +15,7 @@ DayFlow.xcodeproj/
 xtool/
 .build/
 .swiftpm/
+.bsp/
 
 # macOS / Python validation tools
 .DS_Store

@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 import Foundation
 import UserNotifications
 import UniformTypeIdentifiers
@@ -12,13 +11,10 @@ struct SettingsAlert: Identifiable {
 }
 
 struct SettingsView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
     @Environment(\.openURL) private var openURL
     @Environment(NotificationManager.self) private var notifications
-    @Query private var settingsList: [AppSettings]
-    @Query private var allTasks: [TaskItem]
-    @Query private var reviews: [DayReview]
 
     @State private var categoriesText = ""
     @State private var didLoadCategories = false
@@ -29,6 +25,9 @@ struct SettingsView: View {
     @State private var showImportConfirmation = false
     @State private var showClearConfirmation = false
     @State private var alertInfo: SettingsAlert?
+
+    private var allTasks: [TaskItem] { store.tasks }
+    private var reviews: [DayReview] { store.reviews }
 
     var body: some View {
         NavigationStack {
@@ -43,14 +42,12 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 if !didLoadCategories {
-                    categoriesText = settingsList.first?.categoriesText ?? "学习,课程,实验,生活,其他"
+                    categoriesText = store.settings.categoriesText
                     didLoadCategories = true
                 }
             }
-            .onChange(of: settingsList.first?.categoriesText) { _, newValue in
-                if let newValue {
-                    categoriesText = newValue
-                }
+            .onChange(of: store.settings.categoriesText) { _, newValue in
+                categoriesText = newValue
             }
             .fileExporter(
                 isPresented: $showExporter,
@@ -216,22 +213,17 @@ struct SettingsView: View {
 
     private var themeBinding: Binding<String> {
         Binding(
-            get: { settingsList.first?.theme ?? "system" },
+            get: { store.settings.theme },
             set: { newValue in
-                guard let settings = settingsList.first else { return }
-                settings.theme = newValue
-                settings.updatedAt = dateProvider.now()
-                saveSettings(settings, failure: "外观设置没有保存")
+                var updated = store.settings
+                updated.theme = newValue
+                updated.updatedAt = dateProvider.now()
+                _ = saveSettings(updated, failure: "外观设置没有保存")
             }
         )
     }
 
     private func saveCategories() {
-        guard let settings = settingsList.first else {
-            presentAlert("保存失败", "设置数据尚未准备好，请重新打开 App。")
-            return
-        }
-
         let separators = CharacterSet(charactersIn: ",，、\n")
         var seen = Set<String>()
         var result: [String] = []
@@ -245,20 +237,20 @@ struct SettingsView: View {
             return
         }
 
-        settings.categoriesText = result.joined(separator: ", ")
-        settings.updatedAt = dateProvider.now()
-        if saveSettings(settings, failure: "分类没有保存") {
-            categoriesText = settings.categoriesText
+        var updated = store.settings
+        updated.categoriesText = result.joined(separator: ", ")
+        updated.updatedAt = dateProvider.now()
+        if saveSettings(updated, failure: "分类没有保存") {
+            categoriesText = updated.categoriesText
         }
     }
 
     @discardableResult
     private func saveSettings(_ settings: AppSettings, failure: String) -> Bool {
         do {
-            try context.save()
+            try store.updateSettings(settings)
             return true
         } catch {
-            context.rollback()
             presentAlert(failure, error.localizedDescription)
             return false
         }
@@ -269,7 +261,7 @@ struct SettingsView: View {
             let data = try BackupService.makeData(
                 tasks: allTasks,
                 reviews: reviews,
-                settings: settingsList.first,
+                settings: store.settings,
                 exportedAt: dateProvider.now()
             )
             exportDocument = DayFlowDocument(data: data)
@@ -311,10 +303,10 @@ struct SettingsView: View {
     private func applyImport() {
         guard let prepared = preparedImport else { return }
         do {
-            let summary = try BackupService.apply(prepared.envelope, in: context)
-            let importedTasks = try context.fetch(FetchDescriptor<TaskItem>())
-            notifications.scheduleAll(tasks: importedTasks)
-            if importedTasks.contains(where: { $0.remindEnabled && $0.startTime != nil && !$0.isDone }) {
+            let summary = try store.applyImport(prepared)
+            categoriesText = store.settings.categoriesText
+            notifications.scheduleAll(tasks: store.tasks)
+            if store.tasks.contains(where: { $0.remindEnabled && $0.startTime != nil && !$0.isDone }) {
                 notifications.requestAuthorizationIfNeeded()
             }
             preparedImport = nil
@@ -331,18 +323,9 @@ struct SettingsView: View {
 
     private func clearAllData() {
         do {
-            let existingTasks = try context.fetch(FetchDescriptor<TaskItem>())
-            let existingReviews = try context.fetch(FetchDescriptor<DayReview>())
-            for task in existingTasks { context.delete(task) }
-            for review in existingReviews { context.delete(review) }
-            do {
-                try context.save()
-                notifications.cancelAll()
-                presentAlert("已清空", "任务与复盘已删除，设置保留。")
-            } catch {
-                context.rollback()
-                presentAlert("清空失败", error.localizedDescription)
-            }
+            try store.clearTasksAndReviews()
+            notifications.cancelAll()
+            presentAlert("已清空", "任务与复盘已删除，设置保留。")
         } catch {
             presentAlert("清空失败", error.localizedDescription)
         }

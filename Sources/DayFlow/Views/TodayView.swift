@@ -1,12 +1,9 @@
 import SwiftUI
-import SwiftData
 
 struct TodayView: View {
-    @Environment(\.modelContext) private var context
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
     @Environment(NotificationManager.self) private var notifications
-    @Query private var allTasks: [TaskItem]
-    @Query private var reviews: [DayReview]
     @State private var selectedDayKey: String?
     @State private var editorRequest: TaskEditorRequest?
     @State private var showReviewEditor = false
@@ -20,11 +17,11 @@ struct TodayView: View {
     private var isFuture: Bool { selectedKey > todayKey }
 
     private var dayTasks: [TaskItem] {
-        DayFlowStats.sortedForDay(allTasks.filter { $0.scheduledDate == selectedKey })
+        DayFlowStats.sortedForDay(store.tasks.filter { $0.scheduledDate == selectedKey })
     }
 
     private var overdueTasks: [TaskItem] {
-        allTasks
+        store.tasks
             .filter { $0.isOverdue(todayKey: todayKey) }
             .sorted { lhs, rhs in
                 let leftDate = lhs.scheduledDate ?? ""
@@ -35,7 +32,7 @@ struct TodayView: View {
     }
 
     private var stats: DayStats {
-        DayFlowStats.forDate(allTasks, dateKey: selectedKey)
+        DayFlowStats.forDate(store.tasks, dateKey: selectedKey)
     }
 
     private var groups: [DayTaskGroup] {
@@ -47,7 +44,7 @@ struct TodayView: View {
     }
 
     private var selectedReview: DayReview? {
-        reviews.first { $0.dateKey == selectedKey }
+        store.reviews.first { $0.dateKey == selectedKey }
     }
 
     private var dateBinding: Binding<Date> {
@@ -300,16 +297,15 @@ struct TodayView: View {
     }
 
     private func carry(task: TaskItem) {
-        task.scheduledDate = todayKey
-        task.updatedAt = dateProvider.now()
+        var updated = task
+        updated.scheduledDate = todayKey
+        updated.updatedAt = dateProvider.now()
         do {
-            try context.save()
+            try store.upsertTask(updated)
+            notifications.schedule(task: updated)
         } catch {
-            context.rollback()
             errorMessage = "顺延失败：\(error.localizedDescription)"
-            return
         }
-        notifications.schedule(task: task)
     }
 }
 
@@ -317,9 +313,8 @@ struct ReviewEditorView: View {
     let dateKey: String
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var context
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
-    @Query private var reviews: [DayReview]
     @State private var note = ""
     @State private var didLoad = false
     @State private var errorMessage: String?
@@ -358,7 +353,7 @@ struct ReviewEditorView: View {
             }
             .onAppear {
                 guard !didLoad else { return }
-                note = reviews.first { $0.dateKey == dateKey }?.note ?? ""
+                note = store.reviews.first { $0.dateKey == dateKey }?.note ?? ""
                 didLoad = true
             }
             .alert(
@@ -378,18 +373,10 @@ struct ReviewEditorView: View {
     }
 
     private func save() {
-        let existing = reviews.first { $0.dateKey == dateKey }
-        if let existing {
-            existing.note = note
-            existing.updatedAt = dateProvider.now()
-        } else {
-            context.insert(DayReview(dateKey: dateKey, note: note, updatedAt: dateProvider.now()))
-        }
         do {
-            try context.save()
+            try store.upsertReview(dateKey: dateKey, note: note, at: dateProvider.now())
             dismiss()
         } catch {
-            context.rollback()
             errorMessage = "复盘没有保存：\(error.localizedDescription)"
         }
     }

@@ -1,11 +1,10 @@
 import SwiftUI
-import SwiftData
 
 struct TaskRowView: View {
     let task: TaskItem
     var onEdit: () -> Void
 
-    @Environment(\.modelContext) private var context
+    @Environment(DayFlowStore.self) private var store
     @Environment(\.dateProvider) private var dateProvider
     @Environment(NotificationManager.self) private var notifications
     @State private var errorMessage: String?
@@ -81,19 +80,11 @@ struct TaskRowView: View {
     }
 
     private func toggleDone() {
-        let now = dateProvider.now()
-        let wasDone = task.isDone
-        task.status = wasDone ? TaskStatus.pending.rawValue : TaskStatus.done.rawValue
-        task.completedAt = wasDone ? nil : now
-        task.updatedAt = now
-
         do {
-            try context.save()
+            let updated = try store.toggleDone(taskID: task.id, at: dateProvider.now())
+            notifications.schedule(task: updated)
         } catch {
-            context.rollback()
             errorMessage = "任务状态没有保存：\(error.localizedDescription)"
-            return
         }
-        notifications.schedule(task: task)
     }
 }
